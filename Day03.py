@@ -45,6 +45,8 @@ with open('inputs/03.txt', 'r') as file:
                 mask_hl1 = mask_hl1 | 1<<(x2 - i)
             if matrix[x1 + x2 - i][y2] == '#':
                 mask_hl2 = mask_hl2 | 1<<(x2 - i)
+        if mask_hl1 & mask_hl2 == 0:
+            return 0 # early exit
         mask_vl1, mask_vl2 = 0, 0
         for i in range(y1 + 1, y2):
             if matrix[x1][i] == '#':
