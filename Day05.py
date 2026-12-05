@@ -3,27 +3,20 @@ import time
 start_time = time.time()
 
 def apply_op(num, op):
-    match op:
-        case '[9]':
-            result = num * 10 + 9
-        case '[3]':
-            result = num * 10 + 3
-        case '[bksp]':
-            result = num // 10
-        case '[*9]':
-            result = num * 9
-        case '[*5]':
-            result = num * 5
-        case '[/2]':
-            result = num // 2
-        case '[oct]':
-            result = int(oct(num)[2:])
-        case '[1->9]':
-            result = int(str(num).replace('1', '9'))
-        case '[0->2]':
-            result = int(str(num).replace('0', '2'))
-        case _:
-            raise Exception(f'Not implemented {op}')
+    if len(op) == 3:
+        result = num * 10 + int(op[1])
+    elif op == '[bksp]':
+        result = num // 10
+    elif op[1] == '*':
+        result = num * int(op[2])
+    elif op[1] == '/':
+        result = num // int(op[2])
+    elif op == '[oct]':
+        result = int(oct(num)[2:])
+    elif '->' in op:
+        result = int(str(num).replace(op[1], op[4]))
+    else:
+        raise Exception(f'Not implemented {op}')
     if result > 9999:
         return num
     else:
