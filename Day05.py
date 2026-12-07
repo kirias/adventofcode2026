@@ -49,7 +49,7 @@ with open('inputs/05.txt', 'r') as file:
             results.add(op_res)
             ops_set.update({ (op_res, btn) for btn in btns} )
 
-    print(f'Part 1: {sum(results)}')
+    print(f'Part 2: {sum(results)}')
 
 
 print(f"Time: {time.time() - start_time}")
