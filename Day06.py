@@ -79,8 +79,6 @@ with open('inputs/06.txt', 'r') as file:
     cycles = find_all_cycles(values)
     diagonals = list(calc_all_diagonals(cycles))
 
-    print(len(diagonals))
-
     diag_lines = []
     for d in diagonals:
         diagonal = build_full_lines(d, diagonals, diag_lines)
@@ -100,32 +98,16 @@ with open('inputs/06.txt', 'r') as file:
             for p in path:
                 if p in c:
                     count +=1
-            if count == 2:
+            if count >= 2:
                 yield c
-
-    first_c: list = None
-    for c in cycles:
-        if '1' in c:
-            first_c = c
-            break
-
-    while cycles[first_c][0] != '1':
-        cycles[first_c].append(cycles[first_c][0])
-        cycles[first_c].pop(0)
-
-    path_map = [(0,0), (1, 0), (1, 1), (0, 1)]
-
-    # The light with ID 1 goes at coordinates 47,30.
-    # The light with ID 2 goes at coordinates 29,59.
-    # The light with ID 3 goes at coordinates 56,35.
 
     def path_transform(path, transformation):
         # 0-3 path offset
         # 4-7 reverse + 0-3 path offset
         result = path.copy()
-        # if transformation >= 4:
-        #     transformation -= 4
-        #     result = reversed(result)
+        if transformation >= 4:
+            transformation -= 4
+            result.reverse()
 
         while transformation > 0:
             result.append(result[0])
@@ -134,64 +116,96 @@ with open('inputs/06.txt', 'r') as file:
 
         return result
 
-    for x_d, y_d in ((1, 1), (-1, -1), (-1, 1), (1, -1)):
-        calc_points = {}
-        first_path = cycles[first_c]
-        for i, p in enumerate(first_path):
-            calc_points[p] = (47 + path_map[i][0] * x_d, 30 + path_map[i][1] * y_d)
-        _cycles = cycles.copy()
-        del _cycles[first_c]
-
-        neighbours = deque(neighbour_cycles(first_c, _cycles))
-
-        while len(neighbours) > 0:
-            next = neighbours.popleft()
-            if '2026' in next and ('2' not in calc_points or '3' not in calc_points):
-                neighbours.append(next)
-                continue # we are not ready yet
-
-            for n in next:
-                if n in calc_points:
-                    known_point = n
-                    break
-            for transform in range(4):
-                finished = False
-                transformed = path_transform(_cycles[next], transform)
-                if transformed[0] != known_point:
-                    continue # we want known point to be the first one
-                for pathx_d, pathy_d in ((1, 1), (-1, -1), (-1, 1), (1, -1)):
-                    found_points = {}
-                    for i, p in enumerate(transformed):
-                        found_points[p] = (calc_points[known_point][0] + path_map[i][0] * pathx_d, calc_points[known_point][1] + path_map[i][1] * pathy_d)
-                    matches = True
-                    for fp in found_points:
-                        if fp in calc_points:
-                            if found_points[fp][0] != calc_points[fp][0] or found_points[fp][1] != calc_points[fp][1]:
-                                matches = False
-                                break
-                    if not matches:
-                        continue
-                    calc_points.update(found_points)
-                    finished = True
-                    break
-                if finished:
-                    break
-
-            if '2' in calc_points:
-                if calc_points['2'] != (29,59):
-                    break
-            if '3' in calc_points:
-                if calc_points['3'] != (56,35):
-                    break
-            if '2026' in calc_points:
-                print(f"Part 2: {calc_points['2026']}")
+    def find_for_cycle(reverse):
+        first_c: list = None
+        for c in cycles:
+            if '1' in c:
+                first_c = c
                 break
-            
-            del _cycles[next]
-            next_neighbours = neighbour_cycles(next, _cycles)
-            for n in next_neighbours:
-                if n not in neighbours:
-                    neighbours.append(n)
 
+        if not reverse:
+            while cycles[first_c][0] != '1':
+                cycles[first_c].append(cycles[first_c][0])
+                cycles[first_c].pop(0)
+        else:
+            while cycles[first_c][3] != '1':
+                cycles[first_c].append(cycles[first_c][0])
+                cycles[first_c].pop(0)
+            cycles[first_c].reverse()
+
+        path_map = [(0,0), (1, 0), (1, 1), (0, 1)]
+
+        # The light with ID 1 goes at coordinates 47,30.
+        # The light with ID 2 goes at coordinates 29,59.
+        # The light with ID 3 goes at coordinates 56,35.
+
+
+        for x_d, y_d in ((1, 1), (-1, -1), (-1, 1), (1, -1)):
+            calc_points = {}
+            calc_coords = set()
+            first_path = cycles[first_c]
+            for i, p in enumerate(first_path):
+                calc_points[p] = (47 + path_map[i][0] * x_d, 30 + path_map[i][1] * y_d)
+                calc_coords.add(calc_points[p])
+            _cycles = cycles.copy()
+            del _cycles[first_c]
+
+            neighbours = deque(neighbour_cycles(first_c, _cycles))
+
+            while len(neighbours) > 0:
+                next = neighbours.popleft()
+                if '2026' in next and ('2' not in calc_points or '3' not in calc_points):
+                    neighbours.append(next)
+                    continue # we are not ready yet
+
+                for n in next:
+                    if n in calc_points:
+                        known_point = n
+                        break
+                for transform in range(8):
+                    finished = False
+                    transformed = path_transform(_cycles[next], transform)
+                    if transformed[0] != known_point:
+                        continue # we want known point to be the first one
+                    for pathx_d, pathy_d in ((1, 1), (-1, -1), (-1, 1), (1, -1)):
+                        found_points = {}
+                        for i, p in enumerate(transformed):
+                            found_points[p] = (calc_points[known_point][0] + path_map[i][0] * pathx_d, calc_points[known_point][1] + path_map[i][1] * pathy_d)
+                        matches = True
+                        for fp in found_points:
+                            if fp in calc_points:
+                                if found_points[fp][0] != calc_points[fp][0] or found_points[fp][1] != calc_points[fp][1]:
+                                    matches = False
+                                    break
+                            else:
+                                if found_points[fp] in calc_coords: # coordinate already occupied
+                                    matches = False
+                                    break
+                        if not matches:
+                            continue
+                        calc_points.update(found_points)
+                        calc_coords.update(found_points.values())
+                        finished = True
+                        break
+                    if finished:
+                        break
+
+                if '2' in calc_points:
+                    if calc_points['2'] != (29,59):
+                        break
+                if '3' in calc_points:
+                    if calc_points['3'] != (56,35):
+                        break
+                if '2026' in calc_points:
+                    return calc_points['2026']
+                
+                del _cycles[next]
+                next_neighbours = neighbour_cycles(next, _cycles)
+                for n in next_neighbours:
+                    if n not in neighbours:
+                        neighbours.append(n)
+
+    result = find_for_cycle(False) or find_for_cycle(True)
+    print(f'Part 2: {result}')
 
 print(f"Time: {time.time() - start_time}")
